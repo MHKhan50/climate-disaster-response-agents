@@ -1,0 +1,8 @@
+[project]
+name = "crisisfilter"
+version = "0.1.0"
+description = "Crisis tweet filtering and transfer to unseen disasters on CrisisLexT26"
+requires-python = ">=3.9"
+dependencies = ["numpy", "scikit-learn"]
+license = {text = "MIT"}
+authors = [{name = "Muzammal Hussain"}]
