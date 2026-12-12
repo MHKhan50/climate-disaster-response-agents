@@ -1,5 +1,7 @@
 # Climate and Disaster Response: Will the Tweet Filter Work on the Next Disaster?
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25128645.svg)](https://doi.org/10.5281/zenodo.25128645)
+
 **Responders filter social media for posts that help (damage, people affected, needs). A filter trained on past
 disasters is used on a new one. How much worse is it there than the usual random-split score suggests, and how many
 labels from the new disaster close the gap?**
