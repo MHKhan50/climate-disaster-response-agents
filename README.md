@@ -38,6 +38,8 @@ bootstrap over the 26 events.
 | LOEO + 50 | 0.874 | 0.869 | 0.830 | 0.515 |
 | LOEO + 100 | 0.881 | 0.876 | 0.832 | 0.518 |
 
+![Scores by evaluation setting](figures/generalisation.png)
+
 - Random minus LOEO, AUROC per event: **+0.068 [+0.050, +0.088]**.
 - LOEO + 100 minus LOEO: **+0.027 [+0.015, +0.041]**.
 - Hardest unseen events: Savar building collapse 0.736, Costa Rica earthquake 0.742, Russian meteor 0.746. Easiest:
