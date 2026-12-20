@@ -1,5 +1,7 @@
 # Climate and Disaster Response: Will the Tweet Filter Work on the Next Disaster?
 
+[![CI](https://github.com/MHKhan50/climate-disaster-response-agents/actions/workflows/ci.yml/badge.svg)](https://github.com/MHKhan50/climate-disaster-response-agents/actions/workflows/ci.yml)
+
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25128645.svg)](https://doi.org/10.5281/zenodo.25128645)
 
 **Responders filter social media for posts that help (damage, people affected, needs). A filter trained on past
@@ -75,6 +77,16 @@ Output: `results/summary.json`.
 
 ## Licence and citation
 Code: MIT. See `CITATION.cff`. CrisisLexT26 keeps its own licence (MIT) and Twitter's terms for tweet content.
+
+## Development
+
+```bash
+make install   # dependencies
+make test      # unit tests
+make lint      # ruff lint and format check
+```
+
+Every push runs lint and tests on Python 3.10 and 3.12 (GitHub Actions).
 
 ## Authors
 
