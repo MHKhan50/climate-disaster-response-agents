@@ -6,9 +6,26 @@
 
 **Responders filter social media for posts that help (damage, people affected, needs). A filter trained on past
 disasters is used on a new one. How much worse is it there than the usual random-split score suggests, and how many
-labels from the new disaster close the gap?**
+labels from the new disaster close the gap, and which tweets should be labelled first?**
 
-Version `0.1.0` · Python 3.9+ · numpy, scikit-learn · CPU, about 8 minutes
+Version `0.2.0` · Python 3.10+ · numpy, scikit-learn, matplotlib · CPU, about 8 minutes (plus about 45 minutes for
+the label-selection study)
+
+## Key findings
+
+1. **A random split overstates the filter by about seven AUROC points.** Mean AUROC per event is 0.917 on a random
+   split and 0.850 on a disaster the model has not seen (difference +0.068, 95% interval +0.050 to +0.088).
+2. **A new kind of disaster costs more again.** With no disaster of the same type in training, AUROC is 0.830, and
+   the information-type macro-F1 falls from 0.599 to 0.446.
+3. **Past disasters are worth far more than early labels.**
+   - A model trained only on the first 25 tweets of the new disaster reaches AUROC 0.661.
+   - The same 25 tweets added to past disasters reach 0.868.
+   - Even with 200 new labels, the event-only model (0.834) stays below the past-data model with no new labels at all
+     (0.853).
+4. **Which tweets you label matters, but only a little.** At every budget from 25 to 200 tweets, picking the most
+   uncertain or most diverse tweets beats labelling them in crawl order. The gain is significant but small, +0.5 to
+   +0.9 AUROC points (at 100 tweets: uncertainty +0.009, 95% interval +0.003 to +0.014). Labelling more tweets matters
+   more than choosing them cleverly.
 
 ## Data
 **CrisisLexT26** (Olteanu, Vieweg and Castillo, 2015, CSCW; MIT): 27,933 crowd-labelled tweets from 26 crises of
@@ -38,7 +55,7 @@ bootstrap over the 26 events.
 | LOEO | 0.847 | 0.850 | 0.819 | 0.502 |
 | LOHO | 0.821 | 0.830 | 0.795 | 0.446 |
 | LOEO + 50 | 0.874 | 0.869 | 0.830 | 0.515 |
-| LOEO + 100 | 0.881 | 0.876 | 0.832 | 0.518 |
+| LOEO + 100 | 0.881 | 0.876 | 0.832 | 0.519 |
 
 ![Scores by evaluation setting](figures/generalisation.png)
 
@@ -58,15 +75,51 @@ bootstrap over the 26 events.
 4. **Unusual events are the hardest**, such as a meteor or a building collapse, where the vocabulary of help and damage
    differs from floods and storms, which make up most of the training data.
 
+### Which tweets to label first
+
+Each event's tweets are split once at random into a held-out half (the test set) and a pool. `k` tweets are labelled
+from the pool by one of five strategies:
+- the first `k` in crawl order
+- `k` at random (3 seeds)
+- the `k` most uncertain under the model trained on past disasters
+- the `k` most diverse (one per k-means cluster)
+- the first `k` alone, without past disasters
+
+The model is retrained on past disasters plus the chosen tweets. Every strategy is scored on the same held-out half.
+
+| Tweets labelled | first k | random | most uncertain | most diverse | first k, no past disasters |
+|---|---|---|---|---|---|
+| 0 | 0.853 | 0.853 | 0.853 | 0.853 | — |
+| 25 | 0.868 | 0.874 | 0.875 | **0.877** | 0.661 |
+| 50 | 0.876 | 0.880 | **0.885** | 0.884 | 0.737 |
+| 100 | 0.886 | 0.890 | **0.894** | 0.890 | 0.797 |
+| 200 | 0.893 | 0.899 | **0.902** | **0.902** | 0.834 |
+
+Mean AUROC over the 26 events on the held-out half. Paired intervals against crawl order are in
+`results/summary.json` (`labelling.summary`).
+
+![Label selection](figures/label_selection.png)
+
 **Limits.** Tweets from 2012-2013 in English, Spanish, Italian and Portuguese; one bag-of-words model (a multilingual
 transformer is the next comparison); the "first k" tweets follow the file order, used as a stand-in for the first
 labels collected; crowd labels contain noise.
 
 ## Run
 ```bash
-bash scripts/run.sh
+pip install -e ".[dev]"
+pytest -q
+crisisfilter --data data --out results --figures figures          # full run with the label-selection study
+crisisfilter --skip-labelling                                       # evaluation settings only (~8 min)
 ```
-Output: `results/summary.json`.
+Output: `results/summary.json` and the figures in `figures/`.
+
+## Changelog
+
+- **0.2.0:**
+  - added the label-selection study: five strategies, four budgets, a shared held-out half per event, and paired
+    intervals
+  - added the `crisisfilter` command, figures and 6 tests
+- **0.1.0:** random, leave-one-event-out, leave-one-hazard-out and warm-start evaluation.
 
 ## Related work
 - Olteanu, Vieweg and Castillo (2015). What to expect when the unexpected happens: social media communications across
@@ -74,6 +127,8 @@ Output: `results/summary.json`.
 - Imran, Mitra and Castillo (2016). Twitter as a lifeline: human-annotated Twitter corpora for NLP of crisis-related
   messages. LREC.
 - Alam et al. (2021). HumAID: human-annotated disaster incidents data from Twitter. ICWSM.
+- Settles, B. (2009). Active learning literature survey. University of Wisconsin–Madison, Computer Sciences Technical
+  Report 1648.
 
 ## Licence and citation
 Code: MIT. See `CITATION.cff`. CrisisLexT26 keeps its own licence (MIT) and Twitter's terms for tweet content.

@@ -1,7 +1,7 @@
 .PHONY: install test lint format
 
 install:
-	python -m pip install "numpy" "scikit-learn" "pytest"
+	python -m pip install -e ".[dev]"
 
 test:
 	python -m pytest -q

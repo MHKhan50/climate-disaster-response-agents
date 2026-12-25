@@ -20,6 +20,7 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import f1_score, roc_auc_score
 from sklearn.model_selection import StratifiedKFold
 
+from . import __version__
 from . import data as D
 
 URL = re.compile(r"https?://\S+")
@@ -96,10 +97,13 @@ def boot_events(a: dict, b: dict, n=2000, seed=0):
     return float(d.mean()), [float(np.quantile(m, 0.025)), float(np.quantile(m, 0.975))]
 
 
-def main(argv=None):
-    ap = argparse.ArgumentParser()
+def main(argv=None) -> dict:
+    ap = argparse.ArgumentParser(prog="crisisfilter", description=__doc__)
     ap.add_argument("--data", default="data")
     ap.add_argument("--out", default="results")
+    ap.add_argument("--figures", default="figures")
+    ap.add_argument("--skip-labelling", action="store_true", help="skip the label-selection study (~30 min)")
+    ap.add_argument("--version", action="version", version=__version__)
     a = ap.parse_args(argv)
     rows = D.load(a.data)
     res = {
@@ -135,8 +139,17 @@ def main(argv=None):
     res["diff_loeo_plus_100_minus_loeo"] = boot_events(
         res["loeo"]["per_event_auroc"], res["loeo_plus_100"]["per_event_auroc"]
     )
+    res["version"] = __version__
+    if not a.skip_labelling:
+        from . import labelling
+
+        per_event = labelling.run(rows)
+        res["labelling"] = {"summary": labelling.summarise(per_event), "per_event": per_event}
     Path(a.out).mkdir(exist_ok=True)
     Path(a.out, "summary.json").write_text(json.dumps(res, indent=1))
+    from .report import figures
+
+    figures(res, Path(a.figures))
     print(json.dumps({k: v for k, v in res.items() if not isinstance(v, dict)}, indent=1))
     for k in ("random", "loeo", "loho", "loeo_plus_50", "loeo_plus_100"):
         r = res[k]
@@ -147,6 +160,7 @@ def main(argv=None):
             round(r["f1_informative"], 3),
             round(r["type_macro_f1"], 3),
         )
+    return res
 
 
 if __name__ == "__main__":
